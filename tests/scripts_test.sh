@@ -21,7 +21,7 @@ check() { # name, expected, actual
 # Sample values only; none of these is a real account or subscription.
 acct="1234""56789012"
 other="9876""54321098"
-sub="1a2b3c4d-1111-2222-3333-""444455556666"
+sub="1a2b3c4d-1111-2222-3333-4444""55556666"
 
 check "account ID in an ARN" \
   'arn:aws:iam::000000000000:role/clickops-app' \
