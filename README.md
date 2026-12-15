@@ -15,7 +15,9 @@ Takes AWS and Azure infrastructure built by hand in the console, imports it into
 - `02-refactored/aws` is the "after". It manages the same resources through the [module library](https://github.com/finchtechnology/terraform-modules-aws-azure) (`aws/network` and `aws/secure-bucket` at `1.0.0`), with every finding fixed in code: no SSH from the internet, HTTP limited to the VPC, the public access block back on, versioning and a TLS-only bucket policy, the role scoped to its own bucket, IMDSv2 required, flow logs on, and tags everywhere. The import plan shows imports and in-place changes, never a replacement.
 - Pull requests get the plan as a comment and merges apply behind an approval, through the shared workflows in [infra-pipelines](https://github.com/finchtechnology/infra-pipelines).
 - `drift.yml` runs `terraform plan -detailed-exitcode` on a schedule or by hand. When the cloud no longer matches the code, it opens a GitHub issue, and it closes the issue once they match again.
-- Azure gets the same treatment: `mess/azure.sh`, an `aztfexport` first pass, and a refactor onto `azure/network` and `azure/secure-storage`. That part is in progress.
+- `mess/azure.sh` builds the Azure version in an existing resource group: a VNet whose app subnet has an NSG allowing SSH and HTTP from the internet, a data subnet with no NSG at all, and a storage account that allows anonymous access, is open to every network, uses account keys and has a container anyone can read. Nothing is tagged.
+- `scripts/import-azure.sh` runs an `aztfexport` first pass over the resource group into `01-imported-raw/azure`, the "before". `02-refactored/azure` is the "after", on `azure/network` and `azure/secure-storage` at `1.0.0`. The SSH rule now denies, HTTP only comes from inside the VNet, the data subnet gets an NSG, and storage has no public endpoint, no anonymous access, Entra ID only, versioning and soft delete. Its `imports.tf` builds every resource ID from variables, so no subscription ID is ever committed.
+- On Azure, plans, applies and the drift check (`scripts/drift-azure.sh`) run locally, because a sandbox subscription's GitHub identity can't be granted roles. CI runs the same checks as for AWS. Drift opens and closes the same kind of issue.
 - `scripts/redact.sh` replaces account, subscription and tenant IDs with placeholders before anything is committed or posted. `scripts/check-ids.sh` fails CI if one gets through.
 
 ## How to run it (AWS)
@@ -32,9 +34,24 @@ Open a pull request: the plan comment lists the imports and the fixes. Merge it 
 
 The mocked tests run without an account: `cd 02-refactored/aws && terraform init -backend=false && terraform test`.
 
+## How to run it (Azure)
+
+You need a subscription you can throw away with a resource group in it, the Azure CLI (signed in with `az login`), [aztfexport](https://github.com/Azure/aztfexport), Terraform 1.17 or later, and the GitHub CLI for the drift issue. If the account can see more than one resource group, set `AZURE_RESOURCE_GROUP`.
+
+```bash
+mess/azure.sh                 # build the portal-style environment
+scripts/import-azure.sh       # aztfexport first pass, plus the session's names for the refactor
+export TF_VAR_subscription_id="$(az account show --query id --output tsv)"   # never committed
+cd 02-refactored/azure && terraform init && terraform plan && terraform apply
+```
+
+The plan lists the imports and the fixes. To see drift detection, change the NSG in the portal, then run `scripts/drift-azure.sh` from the repo root.
+
+The mocked tests run without a subscription: `cd 02-refactored/azure && terraform init && terraform test`.
+
 ## Cost and teardown
 
-The environment costs a few cents an hour: one `t4g.nano` instance, flow logs, and no NAT gateway. To remove it before the refactor is applied, run `mess/aws.sh --destroy`. After that, run `terraform destroy` in `02-refactored/aws`.
+On AWS the environment costs a few cents an hour: one `t4g.nano` instance, flow logs, and no NAT gateway. On Azure it is a VNet with no gateways and one LRS storage account, which costs next to nothing. To remove either one before the refactor is applied, run `mess/aws.sh --destroy` or `mess/azure.sh --destroy`. After that, run `terraform destroy` in `02-refactored/aws` or `02-refactored/azure`.
 
 ## Layout
 

@@ -35,6 +35,7 @@ CLAUDE.local.md
 # Terraform lock files: modules and stacks here pin provider versions in versions.tf instead
 .terraform.lock.hcl
 
-# Session values written by scripts/import-aws.sh are committed (no IDs of the account itself)
+# Session values written by the import scripts are committed (names only, never account or subscription IDs)
 !02-refactored/aws/session.auto.tfvars
+!02-refactored/azure/session.auto.tfvars
 01-imported-raw/**/.plan.log
