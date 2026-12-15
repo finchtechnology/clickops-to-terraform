@@ -9,8 +9,11 @@ repos:
     rev: v1.110.0
     hooks:
       - id: terraform_fmt
+      # 01-imported-raw holds generated code as Terraform wrote it, kept as the "before".
       - id: terraform_validate
+        exclude: ^01-imported-raw/
       - id: terraform_tflint
+        exclude: ^01-imported-raw/
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.7

@@ -1,0 +1,29 @@
+name: plan-aws
+
+# Checks 02-refactored/aws (fmt, validate, tflint, Checkov) on pull requests that touch it and, while
+# a sandbox is live, posts the plan as a comment: in the import session it lists what gets imported
+# and what each finding fix changes. Uses the shared workflow from infra-pipelines.
+
+on:
+  pull_request:
+    paths:
+      - 02-refactored/aws/**
+      - .github/workflows/plan-aws.yml
+      - .tflint.hcl
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: plan-aws-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refactored:
+    uses: finchtechnology/infra-pipelines/.github/workflows/terraform-plan.yml@v1
+    with:
+      stack: 02-refactored/aws
+      cloud: aws

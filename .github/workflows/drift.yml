@@ -1,0 +1,126 @@
+name: drift
+
+# Drift detection for 02-refactored/aws: runs `terraform plan -detailed-exitcode` against main.
+# Exit code 2 (the cloud no longer matches the code) opens a GitHub issue labelled `drift`, or
+# updates the open one; a clean run closes it. Runs every morning and from the Actions tab. A
+# sandbox lasts 4 hours, so in practice it is run by hand during a session.
+#
+# Signs in with the apply role, because only main can assume it and drift checks run from main; the
+# plan is read-only (-lock=false, nothing applied).
+
+on:
+  schedule:
+    - cron: "0 15 * * *" # 07:00 Pacific
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift-aws
+  cancel-in-progress: false
+
+env:
+  TERRAFORM_VERSION: 1.17.3
+  STACK: 02-refactored/aws
+
+jobs:
+  gate:
+    uses: ./.github/workflows/sandbox-gate.yml
+
+  aws:
+    needs: gate
+    if: needs.gate.outputs.live == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+
+      - name: plan -detailed-exitcode
+        id: plan
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TF_STATE_BUCKET}" ]; then
+            echo "::error::TF_STATE_BUCKET isn't set: set it to the state bucket's name."
+            exit 1
+          fi
+          terraform -chdir="$STACK" init -input=false -no-color -backend-config="bucket=${TF_STATE_BUCKET}"
+          code=0
+          terraform -chdir="$STACK" plan -input=false -no-color -lock=false -detailed-exitcode > plan.txt 2>&1 || code=$?
+          cat plan.txt
+          case "$code" in
+            0) echo "result=clean" >> "$GITHUB_OUTPUT" ;;
+            2) echo "result=drift" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::error::terraform plan failed (exit code ${code})."
+              exit 1
+              ;;
+          esac
+
+      - name: Open, update or close the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.plan.outputs.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Drift detected in ${STACK}"
+          existing="$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=drift&per_page=100" \
+            --jq "[.[] | select(.title == \"${title}\")][0].number // empty")"
+
+          if [ "$RESULT" = "clean" ]; then
+            if [ -n "$existing" ]; then
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${existing}/comments" \
+                -f body="No drift on the latest check ([run](${RUN_URL})): the cloud matches the code again. Closing." > /dev/null
+              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/${existing}" -f state=closed -f state_reason=completed > /dev/null
+              echo "Closed drift issue #${existing}."
+            else
+              echo "No drift."
+            fi
+            exit 0
+          fi
+
+          # The issue is public once the repo is: account IDs and GUIDs are redacted first.
+          summary="$(grep -E '^Plan:' plan.txt | head -n 1 || true)"
+          plan="$(scripts/redact.sh < plan.txt | grep -v -E '^(data|module)\..*: (Reading|Read complete|Refreshing state)' | tail -c 60000)"
+          body="The cloud no longer matches \`${STACK}\` on main ([run](${RUN_URL})). ${summary}
+
+          Someone changed a resource outside Terraform. Either put the change into code with a pull request, or re-run the apply to put things back.
+
+          <details><summary>Plan</summary>
+
+          \`\`\`
+          ${plan}
+          \`\`\`
+
+          </details>"
+
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/labels" -f name=drift -f color=d93f0b \
+            -f description="The cloud no longer matches the code" > /dev/null 2>&1 || true
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/${existing}" -f body="$body" > /dev/null
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${existing}/comments" \
+              -f body="Still drifting on the latest check ([run](${RUN_URL})). ${summary}" > /dev/null
+            echo "Updated drift issue #${existing}."
+          else
+            number="$(gh api -X POST "repos/${GITHUB_REPOSITORY}/issues" -f title="$title" -f body="$body" \
+              -f "labels[]=drift" --jq .number)"
+            echo "Opened drift issue #${number}."
+          fi

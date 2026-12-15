@@ -31,3 +31,10 @@ __pycache__/
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+
+# Terraform lock files: modules and stacks here pin provider versions in versions.tf instead
+.terraform.lock.hcl
+
+# Session values written by scripts/import-aws.sh are committed (no IDs of the account itself)
+!02-refactored/aws/session.auto.tfvars
+01-imported-raw/**/.plan.log
