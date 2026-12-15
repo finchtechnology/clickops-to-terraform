@@ -1,8 +1,9 @@
 name: checks
 
 # Runs on every pull request and push to main: shellcheck, the script tests, and the ID check that
-# keeps account, subscription and tenant IDs out of the repo (generated code included). Terraform
-# stacks get their own checks from the plan workflows.
+# keeps account, subscription and tenant IDs out of the repo (generated code included), and the
+# mocked terraform tests of each refactored stack. fmt, validate, tflint and Checkov run in the plan
+# workflows.
 
 on:
   pull_request:
@@ -19,10 +20,26 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: shellcheck
-        run: shellcheck scripts/*.sh tests/*.sh
+        run: shellcheck scripts/*.sh tests/*.sh mess/*.sh
 
       - name: Script tests
         run: tests/scripts_test.sh
 
       - name: No account, subscription or tenant IDs
         run: scripts/check-ids.sh
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: terraform test (mocked)
+        run: |
+          set -euo pipefail
+          for stack in 02-refactored/*/; do
+            [ -d "${stack}tests" ] || continue
+            echo "::group::${stack}"
+            terraform -chdir="$stack" init -backend=false -input=false -no-color
+            terraform -chdir="$stack" test -no-color
+            echo "::endgroup::"
+          done

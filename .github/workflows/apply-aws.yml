@@ -1,0 +1,23 @@
+name: apply-aws
+
+# Applies 02-refactored/aws when a change to it reaches main, behind the `sandbox` environment (a
+# required reviewer approves each run). Run it from the Actions tab to apply main again. Uses the
+# shared workflow from infra-pipelines, which skips with a notice when no sandbox is live.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 02-refactored/aws/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  refactored:
+    uses: finchtechnology/infra-pipelines/.github/workflows/terraform-apply.yml@v1
+    with:
+      stack: 02-refactored/aws
+      environment: sandbox
