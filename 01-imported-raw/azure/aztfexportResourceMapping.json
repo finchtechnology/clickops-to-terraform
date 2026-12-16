@@ -1,0 +1,47 @@
+{
+	"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg": {
+		"resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg",
+		"resource_type": "azurerm_network_security_group",
+		"resource_name": "res-1"
+	},
+	"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg/securityRules/HTTP": {
+		"resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg/securityRules/HTTP",
+		"resource_type": "azurerm_network_security_rule",
+		"resource_name": "res-1"
+	},
+	"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg/securityRules/SSH": {
+		"resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/networkSecurityGroups/clickops-app-nsg/securityRules/SSH",
+		"resource_type": "azurerm_network_security_rule",
+		"resource_name": "res-2"
+	},
+	"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet": {
+		"resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet",
+		"resource_type": "azurerm_virtual_network",
+		"resource_name": "res-1"
+	},
+	"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet/subnets/clickops-app": {
+		"resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet/subnets/clickops-app",
+		"resource_type": "azurerm_subnet",
+		"resource_name": "res-1"
+	},
+	"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet/subnets/clickops-app/networkSecurityGroups/L3N1YnNjcmlwdGlvbnMvODBlYTg0ZTgtYWZjZS00ODUxLTkyOGEtOWUyMjE5NzI0YzY5L3Jlc291cmNlR3JvdXBzLzEtMTAwMGY1YmEtcGxheWdyb3VuZC1zYW5kYm94L3Byb3ZpZGVycy9NaWNyb3NvZnQuTmV0d29yay9uZXR3b3JrU2VjdXJpdHlHcm91cHMvY2xpY2tvcHMtYXBwLW5zZw==": {
+		"resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet/subnets/clickops-app",
+		"resource_type": "azurerm_subnet_network_security_group_association",
+		"resource_name": "res-1"
+	},
+	"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet/subnets/clickops-data": {
+		"resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Network/virtualNetworks/clickops-vnet/subnets/clickops-data",
+		"resource_type": "azurerm_subnet",
+		"resource_name": "res-2"
+	},
+	"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Storage/storageAccounts/clickopsfe0e4bff": {
+		"resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Storage/storageAccounts/clickopsfe0e4bff",
+		"resource_type": "azurerm_storage_account",
+		"resource_name": "res-1"
+	},
+	"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Storage/storageAccounts/clickopsfe0e4bff/blobServices/default/containers/data": {
+		"resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/1-1000f5ba-playground-sandbox/providers/Microsoft.Storage/storageAccounts/clickopsfe0e4bff/blobServices/default/containers/data",
+		"resource_type": "azurerm_storage_container",
+		"resource_name": "res-1"
+	}
+}
