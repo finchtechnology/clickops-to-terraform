@@ -79,48 +79,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RESULT: ${{ steps.plan.outputs.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          title="Drift detected in ${STACK}"
-          existing="$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=drift&per_page=100" \
-            --jq "[.[] | select(.title == \"${title}\")][0].number // empty")"
-
-          if [ "$RESULT" = "clean" ]; then
-            if [ -n "$existing" ]; then
-              gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${existing}/comments" \
-                -f body="No drift on the latest check ([run](${RUN_URL})): the cloud matches the code again. Closing." > /dev/null
-              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/${existing}" -f state=closed -f state_reason=completed > /dev/null
-              echo "Closed drift issue #${existing}."
-            else
-              echo "No drift."
-            fi
-            exit 0
-          fi
-
-          # The issue is public once the repo is: account IDs and GUIDs are redacted first.
-          summary="$(grep -E '^Plan:' plan.txt | head -n 1 || true)"
-          plan="$(scripts/redact.sh < plan.txt | grep -v -E '^(data|module)\..*: (Reading|Read complete|Refreshing state)' | tail -c 60000)"
-          body="The cloud no longer matches \`${STACK}\` on main ([run](${RUN_URL})). ${summary}
-
-          Someone changed a resource outside Terraform. Either put the change into code with a pull request, or re-run the apply to put things back.
-
-          <details><summary>Plan</summary>
-
-          \`\`\`
-          ${plan}
-          \`\`\`
-
-          </details>"
-
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/labels" -f name=drift -f color=d93f0b \
-            -f description="The cloud no longer matches the code" > /dev/null 2>&1 || true
-          if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/${existing}" -f body="$body" > /dev/null
-            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${existing}/comments" \
-              -f body="Still drifting on the latest check ([run](${RUN_URL})). ${summary}" > /dev/null
-            echo "Updated drift issue #${existing}."
-          else
-            number="$(gh api -X POST "repos/${GITHUB_REPOSITORY}/issues" -f title="$title" -f body="$body" \
-              -f "labels[]=drift" --jq .number)"
-            echo "Opened drift issue #${number}."
-          fi
+        # Shared with scripts/drift-azure.sh, so both clouds open the same kind of issue. The issue is
+        # public: the script redacts account IDs and GUIDs and leaves out the refresh lines.
+        run: scripts/drift-issue.sh "$STACK" "$RESULT" plan.txt "$RUN_URL"
