@@ -1,6 +1,6 @@
 # clickops-to-terraform
 
-Takes AWS and Azure infrastructure built by hand in the console, imports it into Terraform, moves it onto tested modules, fixes what the import turns up, and catches drift. Built and run end to end in a sandbox in both clouds; the results are in [docs/findings.md](docs/findings.md).
+Takes AWS and Azure infrastructure built by hand in the console, imports it into Terraform, moves it onto tested modules, fixes what the import turns up, and catches drift. Built and run end to end in a sandbox in both clouds; the results are in [docs/findings.md](docs/findings.md), and the write-up is on our site: [ClickOps to code](https://finchtechsolutions.com/clickops-to-code).
 
 ## Problem
 
