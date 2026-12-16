@@ -22,6 +22,8 @@ check() { # name, expected, actual
 acct="1234""56789012"
 other="9876""54321098"
 sub="1a2b3c4d-1111-2222-3333-4444""55556666"
+role_uid="AROA""EXAMPLE2EXAMPLE3X"
+canon="b81a""$(printf 'a%.0s' $(seq 1 60))"
 
 check "account ID in an ARN" \
   'arn:aws:iam::000000000000:role/clickops-app' \
@@ -55,6 +57,31 @@ check "check-ids doesn't print the value" hidden "$r"
 printf 'role = "arn:aws:iam::%s:role/x"\n' "$acct" > "$work/leak2.tf"
 if "$root/scripts/check-ids.sh" "$work/leak2.tf" > /dev/null; then r=pass; else r=fail; fi
 check "check-ids fails on an account ID" fail "$r"
+
+check "IAM unique ID keeps its prefix" \
+  'unique_id = "AROA00000000000000000"' \
+  "$(printf 'unique_id = "%s"\n' "$role_uid" | "$root/scripts/redact.sh")"
+
+check "S3 canonical user ID" \
+  "id = \"$(printf '0%.0s' $(seq 1 64))\"" \
+  "$(printf 'id = "%s"\n' "$canon" | "$root/scripts/redact.sh")"
+
+check "lock file hashes stay" \
+  "\"zh:${canon}\"" \
+  "$(printf '"zh:%s"\n' "$canon" | "$root/scripts/redact.sh")"
+
+printf 'unique_id = "%s"\nid = "%s"\n' "$role_uid" "$canon" > "$work/leak3.tf"
+if out="$("$root/scripts/check-ids.sh" "$work/leak3.tf")"; then r=pass; else r=fail; fi
+check "check-ids fails on IAM unique and canonical IDs" fail "$r"
+check "check-ids reports both" 2 "$(printf '%s\n' "$out" | grep -c 'looks like')"
+
+"$root/scripts/redact.sh" "$work/leak3.tf" > /dev/null
+if "$root/scripts/check-ids.sh" "$work/leak3.tf" > /dev/null; then r=pass; else r=fail; fi
+check "check-ids passes their placeholders" pass "$r"
+
+printf '"zh:%s"\n' "$canon" > "$work/lock.hcl"
+if "$root/scripts/check-ids.sh" "$work/lock.hcl" > /dev/null; then r=pass; else r=fail; fi
+check "check-ids skips lock file hashes" pass "$r"
 
 if [ "$failures" -ne 0 ]; then
   echo "${failures} test(s) failed"
